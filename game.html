@@ -113,8 +113,20 @@ textarea{background:#08090b;border-color:#32343a}
 @media(max-width:360px) and (max-height:700px){.home .bottom{gap:7px}.home .free{padding:0;min-height:26px}}
 #hud.driving #action{position:absolute;top:21%;left:0;right:0}
 #hud.driving #action button{font-size:14px;min-height:40px}
+
+#prefs{background:#101115;color:white;border:0;border-radius:22px;width:min(94vw,420px);padding:22px;max-height:91dvh;touch-action:pan-y}
+#prefs::backdrop{background:#02091ad9}
+#prefs label,#code{display:flex;align-items:center;gap:12px;background:#202127;padding:14px;border-radius:12px;margin:12px 0}
+#code{width:100%;border:0}
+#prefs input[type=radio]{width:21px;height:21px;accent-color:#aac8ff}
+#prefs p{font-size:14px;line-height:1.55}
+#prefs .actions{margin-top:20px}
+.option{display:flex;gap:14px;align-items:center}
+.option i{color:#ffb36b;font-style:normal}
+.home .actions .free{padding:5px 0;min-height:40px}
+@media(max-width:385px){.home .top .row{gap:4px}.home .top .icon{min-width:37px;padding:0 8px;font-size:12px}.brand{font-size:19px}.sheet{padding-left:14px;padding-right:14px}.top .tag{font-size:12px;padding:0 8px}.top .row{gap:3px}.home .top a{min-width:34px;padding:0 6px}}
 </style>
-<body><div id="loading">Завожу двигатель…</div><div id="hud"></div><div id="flash"></div><div id="overlay"></div>
+<body><dialog id="prefs"></dialog><div id="loading">Завожу двигатель…</div><div id="hud"></div><div id="flash"></div><div id="overlay"></div>
 <script>
 window.onerror=(msg)=>{if(!document.querySelector('canvas'))document.getElementById('loading').innerHTML='Для 3D нужен WebGL. Открой игру в Chrome или Safari.<br><br><a href="./">К карточкам →</a>'}
 </script>
@@ -230,7 +242,7 @@ const scenarios = [
  'Разные сочетания труда и капитала дают один выпуск. Что за линия?|Изокванта|Изокоста|Бюджетная линия потребителя',
  'Какой закон связывает циклическую безработицу с отставанием выпуска от потенциального?|Оукена|Спроса|Убывающей отдачи',
  'Аудитор проверяет, как потратили деньги на ремонт дорог. Какая функция финансов?|Контрольная|Распределительная|Мера стоимости'
-].map(line=>line.split('|'))
+].map((line,i)=>[...line.split('|'),["Цена шин у одного дилера", "600 ₽", "Прибыль от ремонта", "Увеличить выпуск без сокращений", "Смешанная без плановых заданий", "Аренда без права продажи", "Падение себестоимости", "Аналогию", "Натуральная с обменом только внутри семьи", "Накопление новых мощностей", "Физиократы", "Падает величина спроса", "Предложение не изменится", "Избыток 65 поездок", "Абсолютно неэластичный", "Монополистическая конкуренция", "9", "Знак нельзя определить при прочих равных", "Конкурентная отрасль с постоянными затратами", "Положительный внешний эффект", "2909 ₽", "50 тысяч", "Выросла на 10%", "Полное товарищество", "Тормозная жидкость для замены", "Растёт всё быстрее", "9", "60 000 ₽", "125%", "600 тысяч", "Вырос вслед за ценами на ту же величину", "Упал на 12%", "Сезонная", "Новый подъём без спада", "Экстенсивный за счёт новых работников", "Выпуск растёт, цены падают", "0,25", "108", "Осталось прежним", "Средство платежа", "Министерство финансов", "Растёт пропорционально ставке", "Налог на прибыль", "Профицит 190", "Сократить госзакупки", "Рост на 25%", "У обоих только при равных затратах", "Выросла на 10 ₽", "Обыкновенную акцию", "25", "18 000 ₽", "960", "5,26%", "Упал примерно на 5,26%", "Падение на 4%", "24 400 ₽", "Цена и объём падают", "На изокванте", "Кривая безразличия", "Филлипса", "Средство накопления"][i]])
 
 
 </script>
@@ -644,6 +656,8 @@ const goals=[
  'Собери 4 посылки и опереди купе'
 ]
 function path(s){
+ if(variant===1)return (8+level*.38)*Math.sin(s/33)+4*Math.sin(s/19)
+ if(variant===2)return 10*Math.sin(s/46)-4*Math.sin(s/26)
  const a=26+level*3
  return (Math.sin(s/a)+.55*Math.sin(s/(a*.67)))*(level===6?10:6+level*.38)
 }
@@ -652,7 +666,7 @@ function route(){
  if(track){track.removeFromParent();dispose(track)}
  targets=[];cones=[]
  track=group(scene)
- seed=405+level
+ seed=405+level+variant*71;asphalt()
  const length=race.length
  box(track,snow,0,-.17,-length/2,360,.31,length+200)
  for(let start=-20;start<length+60;start+=60){
@@ -662,20 +676,21 @@ function route(){
  function band(left,right,y,col){
  pane(chunk,col,[[x+left,y,-s],[x+right,y,-s],[next+right,y,-s-4],[next+left,y,-s-4]])
  }
- band(-6,6,0,level===6?0x445470:0x303b50)
+
  if(s%8===0)band(-.065,.065,.016,0xe4ddca)
  for(const side of [-1,1]){
  const edge=side*5.45
  band(edge-.072,edge+.072,.013,0xb7cfe8)
  band(side*5.85,side*6.66,.018,0xaabbd2)
- band(side*2.7,side*3.25,.009,0x35415a)
+
  if(s%12===0){
+ accents(chunk,x,z,side,s)
  box(chunk,side===1?red:white,x+6.53*side,.49,z,.13,.98,.15)
  if(level!==5||side===1)tree(chunk,x+side*(8+rand()*8),z,4+rand()*7)
  }
  if(s%24===0){
  lamp(chunk,x+side*7.4,z,side,false)
- if([0,1,3,7].includes(level))tower(chunk,x+side*(20+rand()*8),z,10+rand()*19)
+ if(variant===2||!variant&&[0,1,3,7].includes(level))tower(chunk,x+side*(20+rand()*8),z,10+rand()*19)
  if([2,6].includes(level))for(let j=0;j<2;j++)box(chunk,j?steel:orange,x+side*15,1.46+j*3,z,5,2.95,10)
  if(level===4&&side===1)box(chunk,0x215079,32,-.006,z,34,.007,24)
  if(level===5)tree(chunk,x+side*17,z,13)
@@ -687,9 +702,15 @@ function route(){
  for(let i=0;i<7;i++){
  const distance=(i+1)*length/8, lane=(i%2?-1:1)*2.65
  const gate=group(track,path(distance)+lane,0,-distance)
- if(level===0){
- for(const s of [-1,1])box(gate,amber,s*2.01,1.65,0,.142,3.3,.14)
- box(gate,amber,0,3.26,0,4.14,.11,.14)
+ if(level===0||variant){
+ const color=variant===2?'#54efff':amber
+ for(const sign of [-1,1]){
+ glow(gate,color,sign*2,3.2,0,2.4)
+ for(let j=0;j<3;j++)box(gate,white,sign*2,1+j*.63,.08,.15,.19,.04)
+ }
+ pool(gate,color,0,0,7,3,.54,.04)
+ for(const s of [-1,1])box(gate,color,s*2.01,1.65,0,.142,3.3,.14)
+ box(gate,color,0,3.26,0,4.14,.11,.14)
  }else if(level===1||level===7){
  box(gate,orange,0,.9,0,1.37,1.37,1.37)
  box(gate,white,0,.92,0,.23,1.39,1.41)
@@ -701,31 +722,32 @@ function route(){
  box(gate,steel,0,5.41,0,11.4,.31,.3)
  sign(gate,'95 КМ/Ч',0,4.94,.2,4.26,.91,'#ffc540')
  }
- if([2,3,4,5,7].includes(level)){
- const x=path(distance)-(level===7?lane:lane*.47)
+ if(variant===2||!variant&&[2,3,4,5,7].includes(level)){
+ const x=path(distance)-(variant||level===7?lane:lane*.47)
  const barrier=group(track,x,0,-distance)
  box(barrier,orange,0,.51,0,2.58,1,.65)
  for(let j=-1;j<=1;j++)box(barrier,white,.78*j,.51,.34,.32,.88,.04).rotation.z=-.37
  cones.push({distance,x,barrier})
  }
- targets.push({distance,gate,obstacle:level===4?cones[i].x:null})
+ targets.push({distance,gate,obstacle:!variant&&level===4?cones[i].x:null})
  }
  for(const s of [-1,1])box(track,orange,path(length)+s*6,3,-length,.47,6,.47)
  sign(track,'ФИНИШ',path(length),5,-length,12,1.74,'#141829','#ffaf23')
- if(level===5||level===7){
- rival=vehicle(level===7?6:3,0xfb3d25)
+ if(variant===2||!variant&&(level===5||level===7)){
+ rival=vehicle(variant===2?(level+1)%8:level===7?6:3,0xfb3d25)
  track.add(rival.root)
  }else rival=null
 }
-function beginRace(){
+function beginRace(which=variant){
+ variant=which
  $('overlay').innerHTML='';resetControls()
- const length=480+level*61
- const bonus=Math.min(5,solved().length-3)
- race={time:0,s:0,speed:0,lateral:0,offset:0,score:0,damage:0,length,delay:1.75,limit:length/(fleet[level][6]/3.6)*1.24+3+bonus*.45,bonus}
+ const length=[480+level*61,610+level*52,760+level*54][variant]
+ const bonus=clamp(solved().length-3,0,5)
+ race={combo:0,boost:0,time:0,s:0,speed:0,lateral:0,offset:0,score:0,damage:0,length,delay:1.75,limit:length/(fleet[level][6]/3.6)*1.24+3+bonus*.45,bonus}
  route()
  campus.visible=false;warm.visible=cold.visible=false;car.root.visible=true;person.root.visible=false
  car.root.position.set(0,0,0);car.root.rotation.y=heading(0)
- mode='race';hud()
+ mode='race';hud(); if(rival)rival.root.position.set(1.98,0,variant?-6:5)
 }
 function runRace(dt){
  const r=race
@@ -734,10 +756,12 @@ function runRace(dt){
  if(r.time===0)flash('СТАРТ')
  r.time+=dt
  const steer=stick.x, braking=held.brake, drift=held.slide
- const top=fleet[level][6]/3.6
+ r.boost=Math.max(0,r.boost-dt)
+ const base=fleet[level][6]/3.6
+ const top=base*(r.boost?1.26:1)
  const drag=Math.abs(r.offset)>5.27
- const acceleration=braking?-19:drag?-13:r.speed<top?8.7:-1
- r.speed=clamp(r.speed+acceleration*dt-(drift?3.5:0)*dt,drag&&!braking?10:0,top)
+ const acceleration=braking?-19:drag?-13:r.speed<top?(r.boost?16:8.7):-1
+ r.speed=clamp(r.speed+acceleration*dt-(drift?3.5:0)*dt,drag&&!braking?Math.min(r.speed,10):0,Math.max(top,r.speed-dt*6))
  const angle=heading(r.s)
  const previous=r.s
  r.s+=r.speed*dt*Math.cos(angle)
@@ -751,7 +775,7 @@ function runRace(dt){
  }
  const x=path(r.s)+r.offset
  const slide=drift&&Math.abs(steer)>.27&&r.speed>12&&!drag
- if(slide&&level===6)r.score+=dt
+ if(slide&&!variant&&level===6)r.score+=dt
  car.root.position.set(x,0,-r.s)
  const yaw=heading(r.s)-r.lateral*.023-(slide?.36*steer:0)
  car.root.rotation.y=lerp(car.root.rotation.y,yaw,dt*9)
@@ -759,7 +783,12 @@ function runRace(dt){
  for(const wheel of car.spins)wheel.rotation.x-=r.speed*dt/.33
  for(const {distance,gate,obstacle} of targets){
  if(distance<=previous||distance>r.s)continue
- if([0,1,7,4].includes(level)){
+ if(variant){
+ if(Math.abs(x-gate.position.x)<2.06){
+ gate.visible=false;r.combo++;r.score=Math.max(r.score,r.combo)
+ if(variant===2){r.boost=2.3;flash('Турбо!')}else flash('Серия ×'+r.combo)
+ }else{r.combo=0;flash('Пропуск')}
+ }else if([0,1,7,4].includes(level)){
  const hit=level===4?r.speed*3.6>=95&&Math.abs(x-obstacle)>=2:Math.abs(x-gate.position.x)<2.06
  if(hit){r.score++;gate.visible=false;flash(level===4?'Радар пройден':'+1')}
  else flash('Пропуск')
@@ -769,20 +798,24 @@ function runRace(dt){
  r.damage+=30;r.speed*=.32;item.barrier.visible=false;flash('Удар')
  }
  if(rival){
- r.other=Math.max(0,r.time-1.6)*top*(.834-.009*r.bonus)
- rival.root.position.set(path(r.other)+1.8,0,-r.other);rival.root.rotation.y=heading(r.other)
+ r.other=variant===2?6+(r.time<4?r.time*r.time/8:r.time-2)*base*(1.025-.006*r.bonus):Math.max(0,r.time-1.6)*top*(.834-.009*r.bonus)
+ for(const wheel of rival.spins)wheel.rotation.x-=base*dt/.33
+ rival.root.position.set(path(r.other)+2.12*Math.cos(r.other/44),0,-r.other);rival.root.rotation.y=heading(r.other)
  }
- const value=[r.score+' / 4',r.score+' / 4',Math.max(0,100-r.damage)+'%',Math.max(0,r.limit-r.time).toFixed(1)+' с',r.score+' / 3',Math.round(r.s-r.other)+' м',r.score.toFixed(1)+' / 2,5 с',r.score+' / 4 · '+Math.round(r.s-r.other)+' м'][level]
+ const value=variant===1?(r.score>=3?'Серия ✓':r.combo+' / 3'):variant===2?Math.round(r.s-r.other)+' м':[r.score+' / 4',r.score+' / 4',Math.max(0,100-r.damage)+'%',Math.max(0,r.limit-r.time).toFixed(1)+' с',r.score+' / 3',Math.round(r.s-r.other)+' м',r.score.toFixed(1)+' / 2,5 с',r.score+' / 4 · '+Math.round(r.s-r.other)+' м'][level]
  $('target').textContent=value
  $('speed').textContent=Math.round(r.speed*3.6)
  $('distance').style.width=Math.min(100,r.s/r.length*100)+'%'
  if(r.s>=r.length){
- const won=[r.score>=4,r.score>=4,r.damage<100,r.time<=r.limit,r.score>=3,r.other<r.length,r.score>=2.5,r.score>=4&&r.other<r.length][level]
- if(won){progress().win=true;progress().best=Math.min(progress().best||Infinity,r.time);save()}
+ const won=variant===1?r.score>=3:variant===2?r.other<r.length:[r.score>=4,r.score>=4,r.damage<100,r.time<=r.limit,r.score>=3,r.other<r.length,r.score>=2.5,r.score>=4&&r.other<r.length][level]
+ if(won&&variant){
+ const key=variant===1?'series':'duel'
+ progress()[key]=Math.min(progress()[key]||Infinity,r.time);save()
+ }else if(won){progress().win=true;progress().best=Math.min(progress().best||Infinity,r.time);save()}
  mode='finish'
- sheet(won?'Финиш':'Ещё попытка',fleet[level][3],
- '<p>'+goals[level]+'</p><h2>'+value+' · '+r.time.toFixed(1)+' с</h2>'+buttons(
- won?button('К зачёту','returnCampus("exam")'):button('Повторить заезд','beginRace()'),
+ sheet(won?'Финиш':'Ещё попытка',raceName(),
+ '<p>'+raceGoal()+'</p><h2>'+value+' · '+r.time.toFixed(1)+' с</h2>'+buttons(
+ variant?button('Заезды','eventsMenu()'):won?button('К зачёту','returnCampus("exam")'):button('Повторить заезд','beginRace()'),
  button('В гараж','returnCampus()','dark')))
  }
 }
@@ -822,7 +855,7 @@ const icon=(name,fn,label)=>'<button class="icon" aria-label="'+label+'" onclick
 const buttons=(...list)=>'<div class="actions">'+list.join('')+'</div>'
 function sheet(heading,sub,content,back='closeSheet()'){
  resetControls()
- $('overlay').innerHTML='<section class="sheet"><div class="head row"><div style="flex:1"><div class="eyebrow">'+sub+'</div><h2>'+heading+'</h2></div>'+(back?icon('close',back,'Закрыть'):'')+'</div>'+content+'</section>'
+ $('overlay').innerHTML='<section class="sheet"><div class="head row"><div style="flex:1"><div class="eyebrow">'+sub+'</div><h2>'+heading+'</h2></div>'+settingsButton()+(back?icon('close',back,'Закрыть'):'')+'</div>'+content+'</section>'
 }
 function closeSheet(){
  $('overlay').innerHTML=''
@@ -840,6 +873,7 @@ function selectCar(i){
  returnCampus()
 }
 function syllabus(){
+ variant=0
  const p=progress()
  sheet(fleet[level][3],title()+' · '+fleet[level][2],'<h3>'+goals[level]+'</h3><p>'+[
  'Рули к оранжевым воротам. На снегу теряешь скорость.',
@@ -852,7 +886,8 @@ function syllabus(){
  'Лови оранжевые посылки и обгоняй E46. Полосатые барьеры сбивают скорость.'
  ][level]+'</p><p>Газ автоматический. Слева руль, справа тормоз и занос. На клавиатуре — A/D, S и пробел.</p>'+
  (p.best?'<p>Личный рекорд · '+p.best.toFixed(1)+' с</p>':'')+buttons(
- ready()?button('На старт','beginRace()'):button('К практике','goTo("learn")'),
+ ready()?button('На старт','beginRace(0)'):button('К практике','goTo("learn")'),
+ button('Другие трассы','eventsMenu()','dark'),
  button('В гараж','returnCampus()','dark')))
 }
 function lessons(){
@@ -866,7 +901,7 @@ function practice(id){
  question=id
  const [q,...choices]=scenarios[id]
  sheet('Задача '+(pack().indexOf(id)+1),title(),
- '<h3>'+q+'</h3>'+buttons(...shuffled([0,1,2]).map(i=>button(choices[i],'judge('+i+')','choice')))+
+ '<h3>'+q+'</h3>'+buttons(...shuffled([0,1,2,3]).map(i=>button(choices[i],'judge('+i+')','choice')))+
  '<details><summary>Разобрать тему</summary>'+reading(id)+'</details>','lessons()')
 }
 function reading(id){
@@ -887,35 +922,6 @@ function judge(i){
  button('Все задачи','lessons()','dark'))+
  '<h3>'+cards[id][3]+'</h3>'+reading(id),'lessons()')
 }
-function examDesk(){
- const p=progress()
- sheet('Зачёт',title(),'<p>'+(p.win?'В билете вопрос из пройденных тем. Сначала сформулируй ответ, потом проверь себя на задаче.':'Сначала пройди заезд на этой машине. Здесь можно потренироваться по всем 61 вопросам.')+'</p>'+
- buttons(p.win?button('Вытянуть билет','draw(false)'):button(ready()?'К машине':'К практике',ready()?'goTo("car")':'goTo("learn")'),
- button('Случайный билет из 61','draw(true)','dark')))
-}
-function draw(training){
- const pool=training?cards.map(x=>x[0]):solved()
- const id=shuffled(pool)[0]
- exam={training,id,draft:''}
- sheet('Билет № '+(id+1),training?'Тренировка':title(),'<h3>'+cards[id][3]+'</h3><p>Запиши ответ или проговори вслух. Вспомни определение, связь и пример.</p><textarea id="draft" placeholder="Мой ответ…"></textarea>'+buttons(button('Проверить себя','checkpoint()')),'examDesk()')
-}
-function checkpoint(){
- const {id}=exam
- exam.draft=$('draft').value
- sheet('Проверка',title(),'<h3>'+scenarios[id][0]+'</h3>'+buttons(...shuffled([0,1,2]).map(i=>button(scenarios[id][i+1],'grade('+i+')','choice'))),'examDesk()')
-}
-function grade(i){
- const {id,training,draft}=exam
- const p=progress()
- if(!training&&i&&!p.errors.includes(id)){p.errors.push(id);save()}
- sheet(i?'Повтори тему':'Задача решена',training?'Тренировка':'Проверка билета',
- '<h3>'+scenarios[id][0]+'</h3><p>Правильный ответ — <strong>'+scenarios[id][1]+'</strong></p><h3>'+cards[id][3]+'</h3>'+
- (draft?'<details open><summary>Мой ответ</summary><p id="written" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></details>':'')+
- reading(id)+buttons(
- training?button('Новый билет','draw(true)'):i?button('Снова к билету','examDesk()'):button('По смыслу совпало · сдать','passExam()'),
- button(training?'К столу':'Повторить тему',training?'examDesk()':'practice('+id+')','dark')),'examDesk()')
- if(draft)$('written').textContent=draft
-}
 function passExam(){
  progress().pass=true
  progress().errors=progress().errors.filter(id=>id!==exam.id)
@@ -923,6 +929,208 @@ function passExam(){
  sheet('Зачтено',title(),'<h3>'+(level===7?'Все восемь этапов пройдены!':'Открыта '+fleet[level+1][0])+'</h3><p>Решено задач · '+state.levels.reduce((a,b)=>a+b.known.length,0)+' из 61</p>'+buttons(
  level<7?button('Забрать машину','selectCar('+(level+1)+')'):button('Случайный билет','draw(true)'),
  button('В гараж','returnCampus()','dark')))
+}
+
+</script>
+<script>
+const tickets=`Что отличает макроэкономику от микроэкономики?|Общий рост цен вместо цены отдельного товара|Рынок отрасли вместо рынка одной фирмы|Расходы фирмы вместо расходов семьи|Спрос города на такси вместо спроса одного клиента
+Можно заработать 1200, 1700 или 1900 ₽ за один вечер. Какова альтернативная стоимость выбора заказа на 1200 ₽?|1900 ₽|700 ₽|3600 ₽|1700 ₽
+Какому фактору соответствует доход в виде процента?|Капиталу|Земле|Труду|Предпринимательству
+Что означает точка строго внутри КПВ?|Можно нарастить оба выпуска|Можно нарастить только один выпуск|Нужна новая технология для достижения точки|Все ресурсы используются эффективно
+Кто определяет структуру выпуска в чисто командной системе?|Орган централизованного планирования|Покупатели через цены|Фирмы через конкуренцию|Семьи по обычаям
+Какое действие выражает распоряжение вещью?|Подарить её другу|Хранить её у себя|Ездить на ней на работу|Держать её в гараже
+Цена сигнализирует о нехватке товара. Какая функция рынка здесь главная?|Информационная|Санирующая|Посредническая|Распределение прибыли
+Из общей модели вывели прогноз для одной фирмы. Что применили?|Дедукцию|Индукцию|Эксперимент|Статистическое наблюдение
+Что отличает товарное производство от натурального?|Выпуск для обмена|Выпуск для себя|Разделение труда внутри семьи|Применение машин
+Какой процесс называют расширенным воспроизводством?|Повторение производства в большем масштабе|Повторение в прежнем масштабе|Рост цен при прежнем выпуске|Рост выручки только за счёт цен
+Какая школа объясняет длительный спад недостатком эффективного спроса и предлагает стимулировать его госрасходами?|Кейнсианство|Меркантилизм|Физиократия|Классический монетаризм
+У нормального товара вырос доход покупателей. Цена товара прежняя. Как показать изменение?|Сдвиг спроса вправо|Движение вниз вдоль спроса|Сдвиг спроса влево|Движение вверх вдоль спроса
+Цена самого товара выросла при прочих равных. Обычная кривая предложения восходящая. Что произошло?|Движение вверх вдоль предложения|Сдвиг предложения вправо|Движение вниз вдоль предложения|Сдвиг предложения влево
+Цена выше равновесной. При обычных кривых рынка…|Предложено больше, чем хотят купить|Купить хотят больше, чем предложено|Объёмы равны, но есть дефицит|Объёмы равны, но есть избыток
+Цена выросла на 4%, объём спроса упал на 6%. Модуль эластичности по исходным значениям?|1,5|0,67|0,24|2,5
+Много фирм, вход относительно свободен, продукты отличаются. Какой рынок?|Монополистическая конкуренция|Совершенная конкуренция|Дифференцированная олигополия|Чистая монополия
+Общая полезность трёх единиц равна 24, четырёх — 30. Предельная полезность четвёртой?|6|7,5|8|30
+Цена А выросла, спрос на Б увеличился при прочих равных. Что это за товары?|Заменители, коэффициент положительный|Дополнители, коэффициент положительный|Заменители, коэффициент отрицательный|Дополнители, коэффициент отрицательный
+Что объясняет естественную монополию?|Одна фирма обслуживает рынок с меньшими общими затратами|Одна фирма первой получила патент|Несколько фирм согласовали цены|Государство запретило импорт
+Какой набор свойств у чистого общественного блага?|Неисключаемость и неконкурентность|Исключаемость и неконкурентность|Неисключаемость и конкурентность|Исключаемость и конкурентность
+Постоянные издержки 900 ₽, переменные 2100 ₽, выпуск 30 шт. Средние общие издержки?|100 ₽|70 ₽|30 ₽|3000 ₽
+Бухгалтерская прибыль 70 тыс., неявные издержки 25 тыс. Экономическая прибыль?|45 тыс.|95 тыс.|70 тыс.|25 тыс.
+Зарплата выросла на 21%, цены на 10%. На сколько выросла реальная зарплата?|10%|11%|9%|12,1%
+Чем акционерное общество отличается от ООО?|Капитал разделён на акции|Капитал разделён на доли без акций|Нет статуса юридического лица|Все участники отвечают всем имуществом
+Как основной капитал переносит стоимость на продукцию?|По частям за несколько циклов|Полностью за первый цикл|Только при продаже оборудования|Только в день покупки
+Число рабочих выросло с 4 до 5, выпуск с 40 до 47. Предельный продукт пятого?|7|9,4|10|47
+При каких условиях прибыль равна нулю?|Выручка равна общим издержкам|Выручка равна переменным при положительных постоянных|Цена равна средним переменным при положительных постоянных|Общие издержки равны нулю при положительной выручке
+Рента постоянна, ставка выросла с 5 до 10%. Цена вечной ренты…|Упадёт вдвое|Вырастет вдвое|Упадёт на 5%|Вырастет на 5%
+Прибыль 30, затраты 120, выручка 150. Рентабельность продаж?|20%|25%|80%|125%
+Что при расчёте ВВП по расходам вычитают из суммы потребления, инвестиций, госзакупок и экспорта?|Импорт|Чистый экспорт|Амортизацию|Сбережения
+Номинальный ВВП 240, реальный 200. Дефлятор с базой 100?|120|83,3|20|40
+Как называется замедление положительной инфляции?|Дезинфляция|Дефляция|Стагфляция при любом выпуске|Ускорение инфляции
+Профессия исчезла из-за автоматизации, нужна переподготовка. Вид безработицы?|Структурная|Фрикционная|Циклическая|Сезонная
+Как называется нижняя поворотная точка экономического цикла?|Дно|Спад|Оживление|Пик
+Фирма удвоила число одинаковых станков и рабочих при прежней технологии и производительности. Тип роста?|Экстенсивный|Интенсивный|Только ценовой|Только за счёт производительности
+AD сдвинулся вправо при восходящей краткосрочной AS. Что произойдёт?|Цены и выпуск вырастут|Цены вырастут, выпуск упадёт|Цены упадут, выпуск вырастет|Цены и выпуск упадут
+Из прироста дохода на 2000 ₽ сберегли 500 ₽. Предельная склонность к потреблению?|0,75|0,25|1,33|0,5
+Чем ВНД отличается от ВВП?|Добавляют сальдо первичных доходов из-за рубежа|Добавляют весь экспорт|Вычитают весь импорт|Вычитают амортизацию
+Коэффициент Джини упал с 0,45 до 0,32. Что стало с неравенством доходов?|Сократилось|Увеличилось|Полностью исчезло|Не изменилось
+Деньги отложили на покупку через год. Их функция сейчас?|Средство накопления|Средство обращения|Мера стоимости|Средство платежа
+Кто устанавливает ключевую ставку в России?|Банк России|Министерство финансов|Крупнейший коммерческий банк|Федеральное казначейство
+Какой эффект обычно ожидают от снижения ключевой ставки при прочих равных?|Кредиты дешевле, спрос на них выше|Кредиты дороже, спрос на них выше|Кредиты дешевле, спрос на них ниже|Кредиты дороже, спрос на них ниже
+Какой налог относится к прямым?|Налог на прибыль организаций|НДС|Акциз на бензин|Акциз на табак
+Поступления бюджета за год 125, расходы 110. Что можно утверждать?|Профицит 15|Дефицит 15|Долг уменьшился ровно на 15|Долг вырос ровно на 15
+Какая комбинация относится к сдерживающей бюджетной политике?|Сокращение госзакупок и рост налогов|Рост госзакупок и снижение налогов|Сокращение госзакупок и снижение ставки ЦБ|Рост госзакупок и повышение ставки ЦБ
+В MV = PY выпуск вырос на 10%, масса денег тоже на 10%, скорость обращения прежняя. Что с ценами?|Не изменились|Выросли на 10%|Упали на 10%|Выросли на 21%
+Сравнительное преимущество в производстве товара имеет страна с…|Меньшими альтернативными издержками|Большими альтернативными издержками|Обязательно меньшими затратами часов|Обязательно большим общим выпуском
+Доллар подешевел со 100 до 90 ₽. Как изменилась рублёвая цена импорта при неизменной долларовой цене?|Упала на 10%|Упала на 11,1%|Выросла на 10%|Выросла на 11,1%
+Какое право обычно даёт обыкновенная акция?|Участие в управлении обществом|Гарантированный годовой процент|Возврат номинала в срок погашения|Гарантированный размер дивиденда
+_|P = 20, Q = 30, дефицит 20|P = 20, Q = 30, дефицит 15|P = 20, Q = 25, дефицит 20|P = 15, Q = 30, дефицит 25
+_|12 000 ₽ и 40 шт.|24 000 ₽ и 40 шт.|12 000 ₽ и 20 шт.|24 000 ₽ и 20 шт.
+_|920|980|960|1020
+_|5%|5,26%|3,33%|4,76%
+_|Снизился примерно на 4,55%|Снизился ровно на 5%|Снизился примерно на 5,24%|Вырос примерно на 4,55%
+_|Модуль 1,5, рост на 3,04%|Модуль 1,5, рост на 4%|Модуль 0,67, рост на 3,04%|Модуль 0,67, рост на 4%
+_|24 200 ₽|24 000 ₽|24 400 ₽|22 200 ₽
+Спрос растёт при неизменном восходящем предложении. Что с равновесием?|Растут и цена, и количество|Цена растёт, количество падает|Цена падает, количество растёт|Снижаются и цена, и количество
+Цены неизменны, доход удвоился. Как изменится бюджетная линия?|Сдвинется параллельно от начала координат|Сдвинется параллельно к началу координат|Повернётся вокруг пересечения с осью X|Повернётся вокруг пересечения с осью Y
+Что одинаково во всех точках одной изокосты?|Общие затраты на ресурсы|Объём выпуска|Предельный продукт труда|Соотношение количеств ресурсов
+Что связывает краткосрочная кривая Филлипса при заданных ожиданиях и шоках предложения?|Инфляцию и безработицу|Разрыв выпуска и безработицу|Инфляцию и разрыв процентных ставок|Уровень цен и безработицу вместо темпа роста цен
+Бюджет направляет часть налоговых поступлений на пособия. Какая функция финансов проявляется?|Распределительная|Контрольная|Мера стоимости|Средство обращения`.split('\n').map((row,i)=>{const a=row.split('|');if(a[0]==='_')a[0]=cards[i][3];return a})
+
+</script>
+<script>
+let writtenMode=false,access='',request
+try{writtenMode=localStorage.volgaExam==='write';access=localStorage.volgaAccess||''}catch{}
+icons.settings='M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'
+const settingsButton=()=>icon('settings','settings()','Настройки зачёта')
+function settings(){
+ resetControls()
+ const d=$('prefs')
+ d.innerHTML='<form method="dialog"><div class="eyebrow">Настройки</div><h2>Как сдавать зачёт?</h2>'+
+ '<label><input type="radio" name="type" value="test">Тест · 1 из 4</label><label><input type="radio" name="type" value="write">Своими словами</label>'+
+ '<div id="ai"><p>DeepSeek проверит смысл. Твой ответ и эталон уйдут в Abliterator через Cloudflare. Не пиши личных данных.</p><input id="code" type="password" maxlength="64" placeholder="Личный код доступа" autocomplete="off"><small>Код сохранится на этом устройстве. Очисти поле и сохрани, чтобы удалить его.</small></div>'+
+ buttons('<button>Сохранить</button>','<button type="button" class="dark" onclick="this.closest(&quot;dialog&quot;).close()">Отмена</button>')+'</form>'
+ const f=d.firstChild
+ f.elements.type.value=writtenMode?'write':'test'
+ $('code').value=access
+ f.onchange=()=>$('ai').hidden=f.elements.type.value!=='write'
+ f.onchange()
+ f.onsubmit=e=>{
+ e.preventDefault()
+ writtenMode=f.elements.type.value==='write';access=$('code').value.trim()
+ try{localStorage.volgaExam=writtenMode?'write':'test';localStorage.volgaAccess=access}catch{}
+ d.close()
+ if($('ticket')){if($('draft'))exam.draft=$('draft').value;renderTicket()}
+ else if($('desk'))examDesk()
+ }
+ d.showModal()
+}
+function examDesk(){
+ sheet('Зачёт',title(),'<p id="desk">'+(progress().win?'Сдай один билет по пройденным темам, чтобы завершить этап.':'Для зачёта пройди заезд. Тренироваться можно уже сейчас.')+'</p>'+
+ buttons(button(writtenMode?'Своими словами · Изменить':'Тест из 4 вариантов · Изменить','settings()','choice'),progress().win?button('Вытянуть билет','draw(false)'):button(ready()?'К машине':'К практике',ready()?'goTo("car")':'goTo("learn")'),button('Случайный билет из 61','draw(true)','dark')))
+}
+function draw(training){
+ const pool=training?cards.map(x=>x[0]):solved()
+ exam={training,id:shuffled(pool)[0],draft:''}
+ renderTicket()
+}
+function renderTicket(){
+ const {id,training,draft}=exam
+ const [q,...choices]=tickets[id]
+ sheet('Билет № '+(id+1),(training?'Практика':title())+' · '+(writtenMode?'Письменно':'Тест'),
+ '<h3 id="ticket">'+(writtenMode?cards[id][3]:q)+'</h3>'+
+ (writtenMode?'<textarea id="draft" maxlength="1800" placeholder="Объясни своими словами…"></textarea><p id="notice" role="status">Ответ проверит DeepSeek через Abliterator.</p>'+buttons(button(access?'Проверить ответ':'Ввести код доступа',access?'submitDraft()':'settings()','wide submit')):
+ buttons(...shuffled([0,1,2,3]).map((i,n)=>button('<i>'+'АБВГ'[n]+'</i>'+choices[i],'grade('+i+')','choice option')))),'examDesk()')
+ if(writtenMode)$('draft').value=draft
+}
+async function submitDraft(){
+ const a=$('draft'),info=$('notice'),b=document.querySelector('.submit')
+ if(!/^[a-f0-9]{14}$/i.test(access)){info.textContent="Проверь личный код в настройках. Нужны 14 символов.";return}
+ if(!a.value.trim()){info.textContent='Сначала напиши ответ.';return}
+ exam.draft=a.value
+ a.readOnly=b.disabled=true;info.textContent='Проверяю смысл ответа…'
+ const control=request=new AbortController()
+ const timer=setTimeout(()=>control.abort(),32000)
+ try{
+ const res=await fetch('https://volga34-exam-61.jdankinloh.workers.dev/grade',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({id:exam.id,answer:exam.draft}),signal:control.signal})
+ if(!a.isConnected)return
+ if(res.status===401){info.textContent='Неверный код. Проверь его в настройках.';return}
+ if(res.status===429){info.textContent='Много попыток. Подожди минуту.';return}
+ if(res.status===502&&(await res.clone().json()).upstream===402){info.textContent='Abliterator требует оплату (402). Проверь баланс или выбери тест в настройках.';return}
+ if(!res.ok)throw Error()
+ const data=await res.json()
+ if(typeof data.pass!=='boolean')throw Error()
+ if(a.isConnected)grade(data.pass?0:1)
+ }catch{info.textContent='Проверка недоступна. Ответ сохранён в поле. Попробуй ещё раз или переключись на тест.'}
+ finally{clearTimeout(timer);a.readOnly=b.disabled=false}
+}
+function grade(i){
+ const {id,training,draft}=exam
+ const p=progress()
+ if(!training&&!i&&p.win)return passExam()
+ if(!training&&i&&!p.errors.includes(id)){p.errors.push(id);save()}
+ sheet(i?'Повтори тему':'Верно',training?'Тренировка':'Проверка билета',
+ '<h3>'+(writtenMode?cards[id][3]:tickets[id][0])+'</h3>'+
+ (writtenMode?'<p id="written" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>':(i?'<p>Твой ответ — '+tickets[id][i+1]+'</p>':'')+'<p>Верно — <strong>'+tickets[id][1]+'</strong></p>')+
+ buttons(i?button('Исправить ответ','renderTicket()'):button('Новый билет','draw(true)'),button('К столу','examDesk()','dark'))+reading(id),'examDesk()')
+ if(writtenMode)$('written').textContent=draft
+}
+
+</script>
+<script>
+let variant=0
+const raceName=()=>[fleet[level][3],'Серия','Дуэль'][variant]
+const raceGoal=()=>[goals[level],'Пройди 3 арки подряд','Обгони соперника · голубые ворота ускоряют'][variant]
+function eventsMenu(){
+ const p=progress()
+ sheet('Заезды',title(),'<div class="list">'+[fleet[level][2],'Северный серпантин','Полярный проспект'].map((name,i)=>{
+ const best=[p.best,p.series,p.duel][i]
+ return button('<i>0'+(i+1)+'</i><b>'+name+'<small>'+[goals[level],'Трое ворот подряд без пропуска','Дуэль с ускорением в воротах'][i]+'</small></b><small>'+(best?best.toFixed(1)+' с':'→')+'</small>',i?'beginRace('+i+')':'syllabus()')
+ }).join('')+'</div><p>Первый заезд даёт допуск к зачёту. Две дополнительные трассы открыты сразу. На каждой машине свой рекорд.</p>')
+}
+function asphalt(){
+ const map=picture(512,1024,(ctx,w,h)=>{
+ ctx.fillStyle='#28334a';ctx.fillRect(0,0,w,h)
+ for(let x=0;x<w;x++){
+ const d=Math.abs(x-w/2)
+ const rut=Math.min(Math.abs(d-86),Math.abs(d-160))
+ ctx.fillStyle='rgba(167,193,221,'+(.055*Math.random()+.18*Math.min(1,rut/32)+.28*Math.max(0,(d-205)/51))+')'
+ ctx.fillRect(x,0,1,h)
+ }
+ for(let i=0;i<65000;i++){
+ ctx.fillStyle=i%2?'#ffffff1b':'#01082735'
+ ctx.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,Math.random()*6)
+ }
+ for(const x of [0,w]){
+ const g=ctx.createRadialGradient(x,85,0,x,85,231)
+ g.addColorStop(0,variant===2?'#41bfff99':'#ffb96a88');g.addColorStop(1,'#ffffff00')
+ ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
+ ctx.save();ctx.translate(0,h);ctx.fillStyle=g;ctx.fillRect(0,-h,w,h);ctx.restore()
+ }
+ })
+ map.wrapT=T.RepeatWrapping;map.anisotropy=4
+ const geo=new T.BufferGeometry(),pos=[],uv=[],idx=[]
+ for(let s=-20;s<race.length+100;s+=2){
+ const n=pos.length/3
+ for(const side of [-1,1]){pos.push(path(s)+side*6,0,-s);uv.push((side+1)/2,1-s/24)}
+ if(n)idx.push(n-2,n-1,n,n,n-1,n+1)
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.setIndex(idx);geo.computeVertexNormals()
+ track.add(new T.Mesh(geo,new T.MeshPhongMaterial({map,shininess:22,specular:0x394252})))
+}
+function accents(chunk,x,z,side,s){
+ const col=variant===2?'#6deaff':'#ffbf77'
+ if(s%24===0){
+ const light=glow(chunk,col,x+side*6.23,5.48,z,4.6)
+ light.material.opacity=.83
+ }
+ if(variant===2||Math.abs(heading(s+9)-heading(s-9))>.12){
+ for(let j=0;j<3;j++){
+ const cx=path(s+j*4+2)+side*6.93
+ box(chunk,steel,cx,.6,z-j*4,.14,.35,4.2).rotation.y=heading(s+j*4+2)
+ box(chunk,j===0?col:snow,cx,.8,z-j*4,.15,.07,4.2).rotation.y=heading(s+j*4+2)
+ }
+ }
 }
 
 </script>
@@ -970,17 +1178,17 @@ function hud(){
  if(home){
  const main=!unlocked(level)?'Открыть':p.pass?'Повторить заезд':p.win?'Сдать зачёт':ready()?'К заезду':'К практике'
  const fn=!unlocked(level)?'fleetList()':p.win&&!p.pass?'goTo("exam")':ready()?'syllabus()':'goTo("learn")'
- $('hud').innerHTML='<div class="top"><div class="row"><div><div class="brand">Волга <b>34</b></div><small style="color:white">Зимняя сессия</small></div><div class="row"><a class="icon" aria-label="Карточки" href="./">'+vector(icons.book)+'</a>'+button('Гараж · '+(level+1)+'/8','fleetList()','icon')+'</div></div></div>'+
+ $('hud').innerHTML='<div class="top"><div class="row"><div><div class="brand">Волга <b>34</b></div><small style="color:white">Зимняя сессия</small></div><div class="row">'+settingsButton()+'<a class="icon" aria-label="Карточки" href="./">'+vector(icons.book)+'</a>'+button('Гараж · '+(level+1)+'/8','fleetList()','icon')+'</div></div></div>'+
  '<div class="bottom"><div class="row"><div style="flex:1"><span class="eyebrow">'+model+' · '+max+' км/ч</span><h1>'+name+'</h1></div><div class="row">'+icon('back','selectCar('+(level+7)%8+')','Предыдущая')+icon('next','selectCar('+(level+1)%8+')','Следующая')+'</div></div>'+
  '<div><div class="row" style="font-size:14px"><span>'+route+' · '+event+'</span><span>'+(p.pass?'Зачёт ✓':solved().length+' / '+ids.length)+'</span></div><div class="strip">'+ids.map(i=>'<i class="'+(solved().includes(i)?'on':'')+'"></i>').join('')+'</div></div>'+
  '<div class="actions two">'+button('Выйти','exitCar()','dark')+button(main+' →',fn,'big')+'</div>'+
- (unlocked(level)?button('Свободная езда','freeDrive()','dark free'):'<small>Откроется после зачёта на '+fleet[level-1][0]+'</small>')+'</div>'
+ (unlocked(level)?'<div class="actions two">'+button('Свободная езда','freeDrive()','dark free')+button('Заезды','eventsMenu()','dark free')+'</div>':'<small>Откроется после зачёта на '+fleet[level-1][0]+'</small>')+'</div>'
  return
  }
  const left=icon(racing?'pause':'garage',racing?'pauseRace()':'returnCampus()',racing?'Пауза':'Гараж')
- $('hud').innerHTML='<div class="top"><div class="row">'+left+'<div class="tag" id="target">'+(racing?fleet[level][3]:mode==='walk'?'Пешком':title())+'</div>'+
+ $('hud').innerHTML='<div class="top"><div class="row">'+left+(!racing?settingsButton():'')+'<div class="tag" id="target">'+(racing?raceName():mode==='walk'?'Пешком':title())+'</div>'+
  (racing?'<div class="speedo"><span id="speed">0</span> <small style="display:inline;color:#fff">км/ч</small></div>':button('Корпус','goTo("learn")','icon'))+'</div>'+
- (racing?'<div class="track"><div id="distance"></div></div><div class="badge">'+goals[level]+'</div>':'<div id="hint" class="badge"></div>')+'</div>'+
+ (racing?'<div class="track"><div id="distance"></div></div><div class="badge">'+raceGoal()+'</div>':'<div id="hint" class="badge"></div>')+'</div>'+
  '<div class="bottom"><div id="action"></div><div class="row controls"><div id="joy"><div id="nub"></div></div>'+
  (racing?'<div class="row"><button id="brake" class="pad">Тормоз</button><button id="slide" class="pad slide">Занос</button></div>':
  mode==='walk'?button('К машине','goTo("car")','dark'):button('Выйти','exitCar()','dark'))+'</div></div>'
@@ -1007,7 +1215,7 @@ function bindPad(){
  }
 }
 function pauseRace(){
- sheet('Пауза',title(),'<h3>'+goals[level]+'</h3>'+buttons(button('Продолжить','closeSheet()'),button('Заново','beginRace()','dark'),button('В гараж','returnCampus()','dark')))
+ sheet('Пауза',title(),'<h3>'+raceGoal()+'</h3>'+buttons(button('Продолжить','closeSheet()'),button('Заново','beginRace()','dark'),button('В гараж','returnCampus()','dark')))
 }
 function exitCar(){
  const pos=car.root.position
@@ -1109,7 +1317,7 @@ function cameraStep(dt){
  camTarget.set(p.x-Math.sin(a)*3.1,-.71,p.z-Math.cos(a)*3.1)
  }else{
  const s=race.s
- camSpot.set(path(s-6.3)+race.offset*.88,3.02,p.z+6.47)
+ camSpot.set(path(s-6.3)+race.offset*.88,3.23,p.z+6.92)
  camTarget.set(path(s+10)+race.offset*.61,-1.34,p.z-10)
  focus=16
  }
@@ -1125,10 +1333,15 @@ function cameraStep(dt){
  }
  const t=1-Math.exp(-focus*dt)
  camera.position.lerp(camSpot,t);aim.lerp(camTarget,t)
+ const v=mode==='race'?race.speed/55:0
+ const f=lerp(camera.fov,54+v*7,dt*4)
+ if(Math.abs(camera.fov-f)>.001){camera.fov=f;camera.updateProjectionMatrix()}
  camera.lookAt(aim)
+ if(v)camera.rotateZ(-.0035*race.lateral)
+
 }
 window.onkeydown=e=>{
- if($('overlay').children.length)return
+ if($('overlay').children.length||$('prefs').open)return
  if(e.code==='Escape'&&mode==='race'){pauseRace();return}
  keys[e.code]=true
  if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))auto=''
@@ -1140,7 +1353,7 @@ function keyInput(){
  stick.y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  held.brake=stick.y>0;held.slide=keys.Space
 }
-window.onblur=()=>{resetControls();if(mode==='race'&&!$('overlay').children.length)pauseRace()}
+window.onblur=()=>{resetControls();if(mode==='race'&&!$('overlay').children.length&&!$('prefs').open)pauseRace()}
 renderer.domElement.onpointerdown=e=>{prevX=e.clientX;dragging=true;renderer.domElement.setPointerCapture(e.pointerId)}
 renderer.domElement.onpointermove=e=>{if(dragging&&mode==='home'){angle-=(e.clientX-prevX)*.013;prevX=e.clientX}}
 renderer.domElement.onlostpointercapture=()=>dragging=false
@@ -1148,7 +1361,7 @@ let lastTime=performance.now()
 function frame(now){
  const dt=clamp((now-lastTime)/1000,.001,.05)
  lastTime=now;clock+=dt
- if(!$('overlay').children.length){
+ if(!$('overlay').children.length&&!$('prefs').open){
  if(mode==='walk')walk(dt)
  else if(mode==='drive')drive(dt)
  else if(mode==='race')runRace(dt)
